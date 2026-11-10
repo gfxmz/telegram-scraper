@@ -1,0 +1,30 @@
+# Dane wyjsciowe (pobrane posty, grafy, metadane) - nie wersjonujemy
+data/
+data-*/
+data_*/
+*.jsonl
+*.graphml
+
+# Dane logowania do Telegrama - NIGDY nie commitowac
+.env
+.env.*
+!.env.example
+*.session
+*.session-journal
+
+# Logi
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Artefakty testowe
+tests/_tmp_test_data/
+
+# System
+.DS_Store
+Thumbs.db

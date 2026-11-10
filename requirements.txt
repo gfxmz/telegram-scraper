@@ -1,0 +1,6 @@
+telethon>=1.40
+python-dotenv>=1.1
+tqdm>=4.67
+
+# opcjonalne, tylko do examples/analyze_graph.py:
+networkx>=3.0
