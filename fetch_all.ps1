@@ -53,20 +53,20 @@ if ($Lang) {
 Run-Step "1/4 posts and new channels" $crawlArgs
 
 # 2. Re-read the fetched channels: which posts were deleted or edited.
-$snapArgs = @("fetch_snapshot.py", "--all-crawl", "--days", $SnapshotDays,
+$snapArgs = @("scripts\fetch_snapshot.py", "--all-crawl", "--days", $SnapshotDays,
               "--max-age-days", "7", "--out-dir", $OutDir)
 if ($Since) { $snapArgs += @("--since", $Since) }
 if ($Until) { $snapArgs += @("--until", $Until) }
 Run-Step "2/4 deleted and edited posts" $snapArgs
 
 # 3. Image sample: N per channel and month.
-$mediaArgs = @("fetch_media.py", "--all-crawl", "--per-month", "10", "--out-dir", $OutDir)
+$mediaArgs = @("scripts\fetch_media.py", "--all-crawl", "--per-month", "10", "--out-dir", $OutDir)
 if ($Since) { $mediaArgs += @("--since", $Since) }
 if ($Until) { $mediaArgs += @("--until", $Until) }
 Run-Step "3/4 images" $mediaArgs
 
 # 4. Network analysis on fresh data (no connection to Telegram).
-Run-Step "4/4 network analysis" @("analyze_network.py", "--out-dir", $OutDir)
+Run-Step "4/4 network analysis" @("scripts\analyze_network.py", "--out-dir", $OutDir)
 
 Write-Host ""
 if ($failed) {

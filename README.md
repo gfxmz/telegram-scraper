@@ -20,23 +20,27 @@ own analysis scripts, run on a *copy* of the data.
 
 | Script | What it does |
 |---|---|
-| `crawl.py` | Snowball crawl: seeds → referenced channels → … (resumable) |
-| `fetch_raw.py` | Fetch channels from an explicit list (full history, resumable) |
-| `link_graph.py` | Build `channel_links.csv` (mentions + forwards) — offline |
-| `discover_channels.py` | List referenced-but-not-yet-fetched channels |
-| `analyze_network.py` | Full network analysis: rankings, communities, dependencies, interactive HTML graph, Gephi export — offline |
-| `fetch_comments.py` | Comments under posts (authors pseudonymized) |
-| `fetch_snapshot.py` | Metric snapshots + deleted/edited post detection |
-| `fetch_media.py` | Stratified monthly sample of images (video thumbnails included) |
-| `dedupe_channels.py` | Merge the same channel fetched under two usernames |
-| `extras_common.py` | Shared options of the three fetchers above |
-| `common.py` | Shared helpers (names, dates, JSONL/CSV, crawl state) |
-| `data_check.py` | Quality-control report over raw `*.jsonl` files |
-| `login_once.py` | One-time login → portable session string for `.env` |
+| `crawl.py` | **Snowball crawl: seeds → referenced channels → … (resumable)** |
+| `fetch_raw.py` | **Fetch channels from an explicit list (full history, resumable)** |
+| `scripts/analyze_network.py` | Full network analysis: rankings, communities, dependencies, interactive HTML graph, Gephi export — offline |
+| `scripts/link_graph.py` | Build `channel_links.csv` (mentions + forwards) — offline |
+| `scripts/discover_channels.py` | List referenced-but-not-yet-fetched channels |
+| `scripts/fetch_comments.py` | Comments under posts (authors pseudonymized) |
+| `scripts/fetch_snapshot.py` | Metric snapshots + deleted/edited post detection |
+| `scripts/fetch_media.py` | Stratified monthly sample of images (video thumbnails included) |
+| `scripts/dedupe_channels.py` | Merge the same channel fetched under two usernames |
+| `scripts/extras_common.py` | Shared options of the three fetchers above |
+| `scripts/common.py` | Shared helpers (names, dates, JSONL/CSV, crawl state) |
+| `scripts/data_check.py` | Quality-control report over raw `*.jsonl` files |
+| `scripts/login_once.py` | One-time login → portable session string for `.env` |
 | `fetch_all.ps1` | PowerShell: all fetching steps in order, resumable |
 | `quickstart.sh` / `quickstart.ps1` | Small-sample end-to-end pipeline test (bash / PowerShell) |
-| `test_crawl.py`, `test_extras.py` | Offline test suites (simulated Telegram client) |
+| `scripts/test_crawl.py`, `scripts/test_extras.py` | Offline test suites (simulated Telegram client) |
 | `examples/analyze_graph.py` | Quick graph statistics + GraphML export |
+
+The two entry points (`crawl.py`, `fetch_raw.py`) live in the project
+root; all supporting tools are in `scripts/`, example channel lists in
+`channels/`, and the standalone graph example in `examples/`.
 
 Data directories (`data/`, `data-crawl/`, …) are created on first run
 and are **not** part of the repository.
@@ -221,9 +225,9 @@ Every fetcher accepts a contiguous window, both ends inclusive (UTC):
 |---|---|
 | `fetch_raw.py` | `--since`, `--until`, plus `--backfill` / `--backfill-until` to extend the window downwards later |
 | `crawl.py` | `--since`, `--until` (discovered channels), `--since-seeds`, `--until-seeds`, `--focus-since`, `--focus-until`, `--backfill-until` |
-| `fetch_comments.py` | `--since`, `--until` |
-| `fetch_snapshot.py` | `--days N` (last N days), `--since`, `--until`, or `--all` |
-| `fetch_media.py` | `--since`, `--until` |
+| `scripts/fetch_comments.py` | `--since`, `--until` |
+| `scripts/fetch_snapshot.py` | `--days N` (last N days), `--since`, `--until`, or `--all` |
+| `scripts/fetch_media.py` | `--since`, `--until` |
 | `link_graph.py` | `--since`, `--until` (recount edges within a window) |
 | `analyze_network.py` | `--since`, `--until` (default: whole history) |
 | `data_check.py` | `--since` |
@@ -299,7 +303,7 @@ python examples/analyze_graph.py --links data-crawl/channel_links.csv --export d
 After every crawl, one command (no Telegram connection):
 
 ```
-python analyze_network.py --out-dir data-crawl
+python scripts/analyze_network.py --out-dir data-crawl
 ```
 
 By default the **whole fetched history** is counted. To reproduce a
@@ -336,13 +340,13 @@ candidate sources for the next level.
 | Everything at once (resumable) | `.\fetch_all.ps1 -Seeds channels\start.txt` | see script | one command per update round |
 | Language-layer snowball | `crawl.py ... --focus-lang pl --focus-seeds channels/extra.txt --focus-since 2022-01-01` | new nodes with `crawl_mode=focus` | a plain crawl picks candidates globally, so small local channels may never pass the threshold. Sources are only channels with ≥ 30% posts in the language (+ a forced list) |
 | Older history (optional) | `crawl.py ... --backfill [--backfill-until YYYY-MM-DD]` | prepended to `<channel>.jsonl`, `backfill` in `_log.json` | channels fetched with `--since` can be completed backwards |
-| Comments (optional) | `fetch_comments.py --lang pl --since 2022-01-01` | `comments/<channel>_comments.jsonl` | the audience's voice, bot accounts. Authors as pseudonyms `sha256(salt + id)[:16]`, no names or IDs |
-| Snapshot | `fetch_snapshot.py --lang pl --since 2022-01-01` / `--all-crawl --days 60` | `snapshots/<channel>_<date>[_<window>]*.{jsonl,csv,json}` | matured view counts; posts deleted/edited after the first fetch |
-| Images | `fetch_media.py --lang pl --per-month 10 --since 2022-01-01` | `media/<channel>/<id>.jpg` + manifest | visual-semiotics sampling (photos + video thumbnails) |
+| Comments (optional) | `scripts/fetch_comments.py --lang pl --since 2022-01-01` | `comments/<channel>_comments.jsonl` | the audience's voice, bot accounts. Authors as pseudonyms `sha256(salt + id)[:16]`, no names or IDs |
+| Snapshot | `scripts/fetch_snapshot.py --lang pl --since 2022-01-01` / `--all-crawl --days 60` | `snapshots/<channel>_<date>[_<window>]*.{jsonl,csv,json}` | matured view counts; posts deleted/edited after the first fetch |
+| Images | `scripts/fetch_media.py --lang pl --per-month 10 --since 2022-01-01` | `media/<channel>/<id>.jpg` + manifest | visual-semiotics sampling (photos + video thumbnails) |
 | Control corpus | `fetch_raw.py --channels channels/control.txt --out-dir data-control --since 2022-01-01` | `data-control/` | separating traits of one environment from traits of the medium |
 
-Channel selection in `fetch_comments.py`, `fetch_snapshot.py`,
-`fetch_media.py`: `--channels FILE`, `--lang pl [--min-share 0.3]
+Channel selection in `scripts/fetch_comments.py`, `scripts/fetch_snapshot.py`,
+`scripts/fetch_media.py`: `--channels FILE`, `--lang pl [--min-share 0.3]
 [--extra FILE]` (channels of that language from `crawl_state.json`), or
 `--all-crawl`.
 
@@ -361,7 +365,7 @@ hours when resuming.
 **Duplicate channels.** The same channel under a second username is
 detected by `channel_id` and not fetched again (status `duplicate`).
 Names are merged in `channel_aliases.json`, used when building the
-graph. To clean up earlier data: `python dedupe_channels.py [--apply]`.
+graph. To clean up earlier data: `python scripts/dedupe_channels.py [--apply]`.
 
 ---
 
@@ -404,7 +408,7 @@ channel.
 A list of referenced-but-not-fetched channels for **manual** review:
 
 ```
-python discover_channels.py --out-dir data --channels channels/channels-pl.txt
+python scripts/discover_channels.py --out-dir data --channels channels/channels-pl.txt
 ```
 
 Columns of `discovered_channels.csv`: `channel`, `mention_count`,
@@ -418,7 +422,7 @@ want to decide yourself what to add.
 ## Quality control
 
 ```
-python data_check.py report.csv data-crawl data-control
+python scripts/data_check.py report.csv data-crawl data-control
 ```
 
 One row per channel: language shares, message/window counts, media and
@@ -426,8 +430,8 @@ forward shares, duplicate IDs, gaps between posting days, corrupted
 lines, field-count consistency with the fetch log.
 
 ```
-python test_crawl.py
-python test_extras.py
+python scripts/test_crawl.py
+python scripts/test_extras.py
 ```
 
 `test_crawl.py` simulates a channel network without touching Telegram
@@ -475,8 +479,8 @@ Solution for cause 3: log in once on a regular computer and move the
 session over via `.env`:
 
 ```
-python login_once.py              # prints where Telegram sent the code
-python login_once.py --force-sms  # force SMS
+python scripts/login_once.py              # prints where Telegram sent the code
+python scripts/login_once.py --force-sms  # force SMS
 ```
 
 Paste the printed string into `.env` on the target machine as

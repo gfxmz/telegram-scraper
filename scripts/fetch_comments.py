@@ -44,6 +44,7 @@ import hashlib
 import json
 import os
 import secrets
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -52,6 +53,12 @@ from telethon import errors
 from telethon.tl.functions.channels import GetFullChannelRequest
 from telethon.tl.types import Channel, Message, PeerChannel, PeerUser, User
 from tqdm import tqdm
+
+# fetch_raw.py and the shared modules live one and two levels up.
+_ROOT_DIR = Path(__file__).resolve().parent.parent
+for _p in (str(_ROOT_DIR / "scripts"), str(_ROOT_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from common import iso, load_json, parse_date, repair_tail, setup_logging
 from extras_common import add_common_args, check_inputs, make_client, resolve_channels

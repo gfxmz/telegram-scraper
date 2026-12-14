@@ -30,6 +30,7 @@ import csv
 import hashlib
 import json
 import random
+import sys
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -37,6 +38,12 @@ from pathlib import Path
 from dotenv import load_dotenv
 from telethon import errors
 from tqdm import tqdm
+
+# fetch_raw.py and the shared modules live one and two levels up.
+_ROOT_DIR = Path(__file__).resolve().parent.parent
+for _p in (str(_ROOT_DIR / "scripts"), str(_ROOT_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from common import iso, parse_date, setup_logging
 from extras_common import add_common_args, check_inputs, make_client, resolve_channels

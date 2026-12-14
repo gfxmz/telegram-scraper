@@ -59,12 +59,20 @@ import asyncio
 import csv
 import json
 import os
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
 from telethon import TelegramClient
 from telethon.sessions import StringSession
+
+# Project layout: crawl.py and fetch_raw.py live in the project root,
+# the shared modules live in scripts/.  Make scripts/ importable no
+# matter where the script is started from.
+_SCRIPTS_DIR = Path(__file__).resolve().parent / "scripts"
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from common import (GRAPHML_FILE, LANG_PATTERNS, NODES_FILE,
                     load_channels, load_state, migrate_statuses, parse_date, save_state,

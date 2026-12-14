@@ -20,10 +20,17 @@ import json
 import logging
 import os
 import shutil
+import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
+
+# crawl.py / fetch_raw.py live in the project root, shared modules in scripts/.
+ROOT = Path(__file__).resolve().parent.parent
+for _p in (str(ROOT), str(ROOT / "scripts")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from telethon import errors
 from telethon.tl.types import (

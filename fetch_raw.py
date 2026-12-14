@@ -61,6 +61,13 @@ from dotenv import load_dotenv
 from telethon import TelegramClient, errors
 from telethon.sessions import StringSession
 
+# Project layout: crawl.py and fetch_raw.py live in the project root,
+# the shared modules live in scripts/.  Make scripts/ importable no
+# matter where the script is started from.
+_SCRIPTS_DIR = Path(__file__).resolve().parent / "scripts"
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
 from common import (DEFAULT_MAX_FLOOD_WAIT, SESSION_NAME, iso, load_channels,
                     load_json, parse_date, repair_tail, scan_jsonl, generate_csv, setup_logging)
 from link_graph import (

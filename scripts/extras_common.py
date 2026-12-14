@@ -16,9 +16,15 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
 from telethon import TelegramClient
+
+# scripts/ helpers may need the fetch_raw.py entry point in the project root.
+_ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(_ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(_ROOT_DIR))
 
 from common import DEFAULT_MAX_FLOOD_WAIT, SESSION_NAME, LANG_PATTERNS, load_channels
 from fetch_raw import get_session
