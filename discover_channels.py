@@ -1,32 +1,32 @@
 """
-Odkrywanie nowych kanalow na podstawie channel_links.csv
-=====================================================================
-Kanaly wspominane (mention) lub bedace zrodlem forwardow, ktorych NIE
-MA jeszcze na Twoich listach do pobierania (--channels), sa kandydatami
-do rozszerzenia korpusu. Ten modul agreguje je z channel_links.csv
-(wynik link_graph.py) do jednej tabeli, gotowej do przejrzenia recznie
-przed dopisaniem do listy kanalow.
+Discover new channels from channel_links.csv
+============================================
+Channels mentioned (mention) or serving as forward sources that are NOT
+yet on your fetching lists (--channels) are candidates for extending
+the corpus.  This module aggregates them from channel_links.csv (the
+output of link_graph.py) into one table, ready for manual review before
+adding to the channel list.
 
-Uzycie (osobno, po zbudowaniu channel_links.csv):
-    python discover_channels.py --out-dir data \
+Usage (standalone, after channel_links.csv is built):
+    python discover_channels.py --out-dir data \\
         --channels channels/channels-pl.txt --channels channels/channels-ru.txt
 
-Domyslnie wypisuje data/odkryte_kanaly.csv o kolumnach:
-  channel                - znaleziona nazwa kanalu (nie na liscie --channels)
-  mention_count            - suma wag wszystkich krawedzi (mention + forward)
-                              prowadzacych do tego kanalu
-  mention_count_type       - rozbicie sumy: "mention:X, forward:Y"
-  mentioned_in_channels    - lista kanalow zrodlowych, posortowana malejaco
-                              wg wagi, polaczona "|"
-  n_source_channels        - z ilu roznych kanalow zrodlowych pochodzi
-  last_updated              - czas wygenerowania tego wiersza (UTC)
+By default writes data/discovered_channels.csv with columns:
+  channel                - found channel name (not on the --channels list)
+  mention_count          - sum of weights of all edges (mention + forward)
+                           leading to that channel
+  mention_count_type     - breakdown of the sum: "mention:X, forward:Y"
+  mentioned_in_channels  - list of source channels, sorted by weight,
+                           joined with "|"
+  n_source_channels      - from how many distinct source channels
+  last_updated           - when this row was generated (UTC)
 
-Wazna uwaga: cele nierozwiazane (target_resolved=False w
-channel_links.csv, czyli "id:<channel_id>" i "name:<nazwa>" z
-niezidentyfikowanych forwardow) sa POMIJANE - nie mozna ich dopisac
-do listy kanalow, bo nie znamy ich prawdziwej nazwy uzytkownika.
-Widac je nadal w samym channel_links.csv, jesli chcesz je przejrzec
-recznie (np. sprawdzic username po ID przez Telethon/webowy klient).
+Important: unresolved targets (target_resolved=False in
+channel_links.csv, i.e. "id:<channel_id>" and "name:<name>" from
+unidentified forwards) are SKIPPED - they cannot be added to the channel
+list because we do not know their real username.  They remain visible
+in channel_links.csv itself if you want to review them manually (e.g.
+look up a username from an ID via Telethon/a web client).
 """
 
 from __future__ import annotations
@@ -39,20 +39,21 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from common import DISCOVERED_FILE
 from link_graph import normalize_channel
 
 logger = logging.getLogger("discover_channels")
 
 
 def load_tracked_channels(channel_files: list[Path]) -> set[str]:
-    """Wczytuje kanaly juz obecne na listach --channels (te same pliki,
-    co podaje sie do fetch_raw.py) - zeby ich nie zglaszac jako 'nowe'."""
+    """Channels already on the --channels lists (the same files given to
+    fetch_raw.py) - so they are not reported as 'new'."""
     tracked: set[str] = set()
     for path in channel_files:
         if not path.exists():
-            logger.warning(f"Plik z lista kanalow nie istnieje, pomijam: {path}")
+            logger.warning(f"Channel-list file does not exist, skipping: {path}")
             continue
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
@@ -61,9 +62,9 @@ def load_tracked_channels(channel_files: list[Path]) -> set[str]:
 
 
 def load_already_fetched_channels(out_dir: Path) -> set[str]:
-    """Kanaly, dla ktorych juz istnieje <channel>.jsonl w out_dir - te tez
-    nie sa 'nowe', nawet jesli operator nie ma ich juz na biezacej liscie
-    --channels (np. usunieta z pliku po pobraniu)."""
+    """Channels for which <channel>.jsonl already exists in out_dir -
+    also not 'new', even if the operator no longer keeps them on the
+    current --channels list (e.g. removed from the file after fetching)."""
     return {p.stem for p in out_dir.glob("*.jsonl")}
 
 
@@ -76,10 +77,10 @@ def discover(
     with links_path.open(encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
             if row["target_resolved"] != "True":
-                continue  # "id:123" / "name:xxx" - nie da sie dopisac do listy
+                continue  # "id:123" / "name:xxx" - cannot be added to a list
             target = row["target"]
             if target in tracked:
-                continue  # juz pobierany
+                continue  # already fetched
             link_type = row["link_type"]
             weight = int(row["weight"])
             source = row["source"]
@@ -117,18 +118,18 @@ def run(out_dir: Path, channel_files: list[Path], output: Path | None = None) ->
     links_path = out_dir / "channel_links.csv"
     if not links_path.exists():
         raise SystemExit(
-            f"Nie znaleziono {links_path}. Uruchom najpierw fetch_raw.py "
-            f"(albo link_graph.py --out-dir {out_dir}), zeby zbudowac graf powiazan."
+            f"{links_path} not found. Run fetch_raw.py first "
+            f"(or link_graph.py --out-dir {out_dir}) to build the link graph."
         )
 
     tracked = load_tracked_channels(channel_files)
     tracked |= load_already_fetched_channels(out_dir)
-    logger.info(f"Kanalow juz sledzonych/pobranych: {len(tracked)}")
+    logger.info(f"Channels already tracked/fetched: {len(tracked)}")
 
     rows = discover(links_path, tracked)
-    out_path = output or (out_dir / "odkryte_kanaly.csv")
+    out_path = output or (out_dir / DISCOVERED_FILE)
     write_csv(rows, out_path)
-    logger.info(f"Znaleziono {len(rows)} nowych kandydatow -> {out_path}")
+    logger.info(f"Found {len(rows)} new candidates -> {out_path}")
     return out_path
 
 
@@ -143,22 +144,22 @@ def main() -> None:
         stream=sys.stdout,
     )
     p = argparse.ArgumentParser(
-        description="Wykrywa nowe kanaly (niesledzone) na podstawie channel_links.csv",
+        description="Detect new (untracked) channels based on channel_links.csv",
     )
-    p.add_argument("--out-dir", "-o", default="data", metavar="KATALOG",
-                    help="Katalog z channel_links.csv (domyslnie: data)")
+    p.add_argument("--out-dir", "-o", default="data", metavar="DIR",
+                   help="Directory with channel_links.csv (default: data)")
     p.add_argument(
-        "--channels", "-c", required=True, action="append", metavar="PLIK",
-        help="Plik z lista juz sledzonych kanalow (ten sam, co dla fetch_raw.py). "
-             "Mozna podac kilkukrotnie.",
+        "--channels", "-c", required=True, action="append", metavar="FILE",
+        help="File with the list of already tracked channels (the same one as for "
+             "fetch_raw.py). Can be given multiple times.",
     )
     p.add_argument("--output", type=Path, default=None,
-                    help="Sciezka wyjsciowa (domyslnie: <out-dir>/odkryte_kanaly.csv)")
+                   help=f"Output path (default: <out-dir>/{DISCOVERED_FILE})")
     args = p.parse_args()
 
     out_dir = Path(args.out_dir)
     if not out_dir.exists():
-        raise SystemExit(f"Katalog nie istnieje: {out_dir}")
+        raise SystemExit(f"Directory does not exist: {out_dir}")
 
     channel_files = [Path(p) for p in args.channels]
     run(out_dir, channel_files, args.output)

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Szybki test calego pipeline'u na malej probce danych.
-# Pobiera po --limit wiadomosci z kilku kanalow, buduje graf powiazan
-# i szuka nowych kanalow - zeby sprawdzic, ze wszystko dziala, zanim
-# odpalisz pelne pobieranie (ktore moze trwac godziny).
+# Quick test of the whole pipeline on a small sample of data.
+# Fetches --limit messages from a few channels, builds the link graph
+# and discovers new channels - to make sure everything works before
+# you run the full download (which can take hours).
 #
-# Uzycie:
-#   ./quickstart.sh                       # domyslnie channels/channels-pl.txt, limit 20
+# Usage:
+#   ./quickstart.sh                       # default channels/channels-pl.txt, limit 20
 #   ./quickstart.sh channels/channels-ru.txt 10
 #
 set -euo pipefail
@@ -15,48 +15,48 @@ LIMIT="${2:-20}"
 OUT_DIR="data_demo"
 
 echo "=== Quickstart: fetch_raw.py -> link_graph.py -> discover_channels.py ==="
-echo "Lista kanalow : $CHANNELS_FILE"
-echo "Limit/kanal   : $LIMIT wiadomosci"
-echo "Katalog wyjsc.: $OUT_DIR"
+echo "Channel list  : $CHANNELS_FILE"
+echo "Limit/channel : $LIMIT messages"
+echo "Output dir    : $OUT_DIR"
 echo
 
 if [ ! -f ".env" ]; then
-    echo "BLAD: brak pliku .env. Skopiuj .env.example do .env i uzupelnij API_ID/API_HASH:"
+    echo "ERROR: no .env file. Copy .env.example to .env and fill in API_ID/API_HASH:"
     echo "  cp .env.example .env"
     exit 1
 fi
 
 if [ ! -f "$CHANNELS_FILE" ]; then
-    echo "BLAD: nie znaleziono pliku $CHANNELS_FILE"
+    echo "ERROR: file $CHANNELS_FILE not found"
     exit 1
 fi
 
-# fetch_raw.py sam uruchamia link_graph.py i discover_channels.py na koncu,
-# wiec jedno wywolanie wystarcza na caly pipeline.
+# fetch_raw.py runs link_graph.py and discover_channels.py itself at the
+# end, so a single invocation is enough for the whole pipeline.
 python fetch_raw.py --channels "$CHANNELS_FILE" --out-dir "$OUT_DIR" --limit "$LIMIT"
 
 echo
-echo "=== Gotowe. Zawartosc $OUT_DIR: ==="
+echo "=== Done. Contents of $OUT_DIR: ==="
 ls -la "$OUT_DIR"
 
 echo
-echo "=== Podglad channel_links.csv (jesli powstal - potrzebne >=1 mention/forward): ==="
+echo "=== Preview of channel_links.csv (if it was created - requires >=1 mention/forward): ==="
 if [ -f "$OUT_DIR/channel_links.csv" ]; then
     column -s, -t < "$OUT_DIR/channel_links.csv" | head -10
 else
-    echo "(brak - przy tak malym limicie moglo nie byc zadnych mentions/forwardow w probce)"
+    echo "(missing - with such a small limit there may have been no mentions/forwards in the sample)"
 fi
 
 echo
-echo "=== Podglad odkryte_kanaly.csv: ==="
-if [ -f "$OUT_DIR/odkryte_kanaly.csv" ]; then
-    column -s, -t < "$OUT_DIR/odkryte_kanaly.csv" | head -10
+echo "=== Preview of discovered_channels.csv: ==="
+if [ -f "$OUT_DIR/discovered_channels.csv" ]; then
+    column -s, -t < "$OUT_DIR/discovered_channels.csv" | head -10
 else
-    echo "(brak pliku)"
+    echo "(file missing)"
 fi
 
 echo
-echo "Jesli wszystko wyglada dobrze, usun $OUT_DIR (to byl tylko test) i odpal"
-echo "pelne pobieranie bez --limit:"
+echo "If everything looks good, delete $OUT_DIR (it was only a test) and run"
+echo "the full download without --limit:"
 echo "  rm -rf $OUT_DIR"
 echo "  python fetch_raw.py --channels $CHANNELS_FILE --out-dir data"

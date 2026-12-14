@@ -1,4 +1,4 @@
-# Quick test of the whole pipeline on a small data sample (PowerShell version of quickstart.sh).
+﻿# Quick test of the whole pipeline on a small data sample (PowerShell version of quickstart.sh).
 # Fetches up to -Limit messages from each channel, builds the link graph
 # and looks for new channels - to check everything works before you start
 # a full download (which can take hours).
@@ -49,8 +49,8 @@ if (Test-Path $links) {
     Write-Host "(none - with such a small limit the sample may contain no mentions/forwards)"
 }
 
-Write-Host "=== Preview of odkryte_kanaly.csv: ==="
-$discovered = Join-Path $OutDir "odkryte_kanaly.csv"
+Write-Host "=== Preview of discovered_channels.csv: ==="
+$discovered = Join-Path $OutDir "discovered_channels.csv"
 if (Test-Path $discovered) {
     Import-Csv $discovered | Select-Object -First 10 | Format-Table -AutoSize
 } else {

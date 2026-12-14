@@ -2,5 +2,8 @@ telethon>=1.40
 python-dotenv>=1.1
 tqdm>=4.67
 
-# opcjonalne, tylko do examples/analyze_graph.py:
+# network analysis (analyze_network.py): networkx 3.x needs numpy/scipy
+# for PageRank and HITS
 networkx>=3.0
+numpy>=1.24
+scipy>=1.10

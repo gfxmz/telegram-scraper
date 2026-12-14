@@ -1,10 +1,10 @@
 """
-Przykład analizy channel_links.csv (wynik link_graph.py) przy pomocy
-networkx: podstawowe statystyki sieci + eksport do GraphML pod Gephi.
+Example analysis of channel_links.csv (the output of link_graph.py)
+with networkx: basic network statistics + export to GraphML for Gephi.
 
-Wymaga: pip install networkx
+Requires: pip install networkx
 
-Uzycie:
+Usage:
     python examples/analyze_graph.py --links data/channel_links.csv
     python examples/analyze_graph.py --links data/channel_links.csv --export graph.graphml
     python examples/analyze_graph.py --links data/channel_links.csv --type forward
@@ -20,17 +20,18 @@ try:
     import networkx as nx
 except ImportError:
     raise SystemExit(
-        "Brak networkx. Zainstaluj: pip install networkx --break-system-packages"
+        "networkx is missing. Install it: pip install networkx --break-system-packages"
     )
 
 
 def load_graph(links_path: Path, link_type: str | None = None) -> nx.DiGraph:
-    """Wczytuje channel_links.csv jako graf skierowany. Kazda krawedz
-    niesie atrybuty: link_type, weight, target_resolved.
-    Jesli source/target wystepuja jednoczesnie jako mention i forward,
-    zostana dwie osobne krawedzie tylko gdy graf jest multigrafem -
-    tu dla prostoty laczymy je (sumujac wage) w jeden DiGraph, chyba
-    ze podano --type i filtrujemy do jednego rodzaju krawedzi."""
+    """Loads channel_links.csv as a directed graph. Each edge carries the
+    attributes: link_type, weight, target_resolved.
+    If source/target appear simultaneously as a mention and a forward,
+    they will become two separate edges only if the graph is a
+    multigraph - here, for simplicity, we merge them (summing the
+    weight) into a single DiGraph, unless --type is given and we filter
+    down to one kind of edge."""
     G = nx.DiGraph()
     with links_path.open(encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
@@ -46,27 +47,27 @@ def load_graph(links_path: Path, link_type: str | None = None) -> nx.DiGraph:
 
 
 def print_stats(G: nx.DiGraph, top_n: int = 15) -> None:
-    print(f"Wezly: {G.number_of_nodes()}   Krawedzie: {G.number_of_edges()}")
+    print(f"Nodes: {G.number_of_nodes()}   Edges: {G.number_of_edges()}")
     print()
 
     in_weight = Counter()
     for u, v, data in G.edges(data=True):
         in_weight[v] += data["weight"]
 
-    print(f"--- Top {top_n} najczesciej linkowanych/przekazywanych kanalow (in-weight) ---")
+    print(f"--- Top {top_n} most linked/forwarded channels (in-weight) ---")
     for channel, w in in_weight.most_common(top_n):
         in_deg = G.in_degree(channel)
-        print(f"  {channel:<30} suma_wag={w:<6} unikalnych_zrodel={in_deg}")
+        print(f"  {channel:<30} total_weight={w:<6} unique_sources={in_deg}")
     print()
 
     out_weight = Counter()
     for u, v, data in G.edges(data=True):
         out_weight[u] += data["weight"]
 
-    print(f"--- Top {top_n} kanalow linkujacych/przekazujacych najwiecej (out-weight) ---")
+    print(f"--- Top {top_n} channels linking/forwarding the most (out-weight) ---")
     for channel, w in out_weight.most_common(top_n):
         out_deg = G.out_degree(channel)
-        print(f"  {channel:<30} suma_wag={w:<6} unikalnych_celow={out_deg}")
+        print(f"  {channel:<30} total_weight={w:<6} unique_targets={out_deg}")
     print()
 
     if G.number_of_nodes() > 2:
@@ -74,37 +75,37 @@ def print_stats(G: nx.DiGraph, top_n: int = 15) -> None:
             und = G.to_undirected()
             components = list(nx.connected_components(und))
             largest = max(components, key=len)
-            print(f"Skladowe spojnosci (nieskierowane): {len(components)}, "
-                  f"najwieksza obejmuje {len(largest)} wezlow ({len(largest)/G.number_of_nodes():.0%})")
+            print(f"Connected components (undirected): {len(components)}, "
+                  f"the largest spans {len(largest)} nodes ({len(largest)/G.number_of_nodes():.0%})")
         except Exception:
             pass
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Analiza grafu powiazan miedzy kanalami")
+    p = argparse.ArgumentParser(description="Analysis of the graph of links between channels")
     p.add_argument("--links", "-l", required=True, type=Path,
-                    help="Sciezka do channel_links.csv (wynik link_graph.py)")
+                    help="Path to channel_links.csv (the output of link_graph.py)")
     p.add_argument("--type", choices=["mention", "forward"], default=None,
-                    help="Ogranicz analize do jednego typu krawedzi (domyslnie: oba)")
+                    help="Limit the analysis to one edge type (default: both)")
     p.add_argument("--export", type=Path, default=None,
-                    help="Zapisz graf jako GraphML pod tym sciezka (do wczytania w Gephi)")
-    p.add_argument("--top", type=int, default=15, help="Ile pozycji pokazac w rankingach")
+                    help="Save the graph as GraphML under this path (for loading into Gephi)")
+    p.add_argument("--top", type=int, default=15, help="How many entries to show in the rankings")
     args = p.parse_args()
 
     if not args.links.exists():
-        raise SystemExit(f"Nie znaleziono pliku: {args.links}")
+        raise SystemExit(f"File not found: {args.links}")
 
     G = load_graph(args.links, link_type=args.type)
     print_stats(G, top_n=args.top)
 
     if args.export:
-        # GraphML nie obsluguje atrybutow typu set - konwertuj na string
+        # GraphML does not support set-typed attributes - convert to string
         G2 = G.copy()
         for _, _, data in G2.edges(data=True):
             if "types" in data:
                 data["types"] = ",".join(sorted(data["types"]))
         nx.write_graphml(G2, args.export)
-        print(f"\nZapisano graf do {args.export} (otworz w Gephi)")
+        print(f"\nGraph saved to {args.export} (open it in Gephi)")
 
 
 if __name__ == "__main__":
